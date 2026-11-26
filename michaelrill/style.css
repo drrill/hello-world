@@ -3,7 +3,7 @@ Theme Name: Michael Rill
 Theme URI: https://michaelrill.xyz
 Author: Michael Rill
 Description: A minimal classic WordPress theme for michaelrill.xyz. Manrope typography, two-column post layout.
-Version: 2.4.0
+Version: 2.5.0
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
@@ -762,6 +762,101 @@ blockquote cite,
 }
 
 /* ==========================================================================
+   Post-end email signup (Jetpack Subscribe block, restyled)
+   Jetpack writes font-size, padding, radius, border-width and margins as
+   inline styles, so those properties need !important here.
+   ========================================================================== */
+
+.post-subscribe {
+  max-width: 720px;
+  margin-top: var(--spacing-50);
+  padding-top: var(--spacing-30);
+  border-top: 1px solid var(--color-post-border);
+  font-size: var(--font-size-small);
+  color: var(--color-muted);
+}
+
+.post-subscribe__intro {
+  margin: 0 0 0.75rem;
+  line-height: 1.5;
+}
+
+.post-subscribe__intro a,
+.post-subscribe__intro a:visited {
+  color: var(--color-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent-hover);
+  text-underline-offset: 0.2em;
+  transition: color 0.2s ease;
+}
+
+.post-subscribe__intro a:hover {
+  color: var(--color-accent);
+}
+
+.post-subscribe .wp-block-jetpack-subscriptions {
+  margin: 0;
+  max-width: 420px;
+}
+
+.post-subscribe .wp-block-jetpack-subscriptions__form-elements {
+  gap: 0.5rem;
+}
+
+.post-subscribe input[type="email"] {
+  font-family: inherit;
+  font-size: var(--font-size-small) !important;
+  line-height: 1.5;
+  padding: 6px 16px !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  border-radius: 9999px !important;
+  background: transparent;
+  color: var(--color-text);
+  transition: border-color 0.2s ease;
+}
+
+.post-subscribe input[type="email"]:focus {
+  outline: none;
+  border-color: var(--color-accent) !important;
+}
+
+.post-subscribe button[type="submit"] {
+  font-family: inherit;
+  font-size: var(--font-size-small) !important;
+  font-weight: 500;
+  line-height: 1.5;
+  padding: 6px 16px !important;
+  margin: 0 !important;
+  border: 1px solid var(--color-border-subtle) !important;
+  border-radius: 9999px !important;
+  background: transparent !important;
+  color: var(--color-text) !important;
+  box-shadow: none;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.post-subscribe button[type="submit"]:hover,
+.post-subscribe button[type="submit"]:focus-visible {
+  border-color: var(--color-accent) !important;
+  color: var(--color-accent) !important;
+}
+
+.post-subscribe .error,
+.post-subscribe .success,
+.post-subscribe .jetpack-sub-notification {
+  margin: 0 0 0.75rem;
+  font-size: var(--font-size-small);
+}
+
+.post-subscribe .error {
+  color: var(--color-error-text);
+}
+
+.post-subscribe .success p {
+  margin: 0;
+}
+
+/* ==========================================================================
    Pages
    ========================================================================== */
 
@@ -1317,88 +1412,6 @@ sup.footnote {
 /* Popover arrow */
 .bigfoot-footnote__tooltip {
   border-color: var(--color-border);
-}
-
-/* ==========================================================================
-   Contact Form
-   ========================================================================== */
-
-.contact-form {
-  max-width: 480px;
-}
-
-.form-field {
-  margin-bottom: 1.25rem;
-}
-
-.form-field label {
-  display: block;
-  font-size: var(--font-size-small);
-  color: var(--color-muted);
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 0.4rem;
-}
-
-.form-field input,
-.form-field textarea {
-  width: 100%;
-  font-family: inherit;
-  font-size: 1rem;
-  line-height: 1.6;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: 4px;
-  background: var(--color-input-bg);
-  color: var(--color-text);
-  transition: border-color 0.2s;
-}
-
-.form-field input:focus,
-.form-field textarea:focus {
-  outline: none;
-  border-color: var(--color-accent);
-}
-
-.form-field textarea {
-  resize: vertical;
-}
-
-.contact-submit {
-  font-family: inherit;
-  font-size: var(--font-size-medium);
-  font-weight: 500;
-  padding: 0.6rem 1.5rem;
-  background: var(--color-accent);
-  color: var(--color-button-text);
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.contact-submit:hover {
-  background: var(--color-accent-hover);
-}
-
-.contact-message {
-  padding: 1rem 1.25rem;
-  border-radius: 4px;
-  margin-bottom: 1.5rem;
-}
-
-.contact-success {
-  background: var(--color-success-bg);
-  color: var(--color-success-text);
-}
-
-.contact-error {
-  background: var(--color-error-bg);
-  color: var(--color-error-text);
-}
-
-.contact-message p {
-  margin: 0;
 }
 
 /* ==========================================================================

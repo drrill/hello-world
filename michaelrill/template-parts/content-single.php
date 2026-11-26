@@ -29,6 +29,7 @@
 		<div class="entry-content">
 			<?php the_content(); ?>
 		</div>
+		<?php michaelrill_subscribe_form(); ?>
 	</div>
 
 </article>

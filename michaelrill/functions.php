@@ -123,6 +123,40 @@ function michaelrill_edit_link() {
 }
 
 /**
+ * Output a quiet email signup at the end of a single post, using Jetpack's Subscribe block
+ * so Jetpack keeps owning the nonce, double opt-in and spam checks.
+ */
+function michaelrill_subscribe_form() {
+	if ( ! is_singular( 'post' ) || ! WP_Block_Type_Registry::get_instance()->is_registered( 'jetpack/subscriptions' ) ) {
+		return;
+	}
+
+	// Jetpack's own "subscribe at end of post" setting would append a second form.
+	if ( get_option( 'jetpack_subscriptions_subscribe_post_end_enabled' ) ) {
+		return;
+	}
+
+	$form = do_blocks( '<!-- wp:jetpack/subscriptions {"subscribePlaceholder":"Your email address","submitButtonText":"Subscribe","showSubscribersTotal":false} /-->' );
+	if ( '' === trim( $form ) ) {
+		return;
+	}
+	?>
+	<aside class="post-subscribe" aria-label="<?php esc_attr_e( 'Subscribe by email', 'michaelrill' ); ?>">
+		<p class="post-subscribe__intro">
+			<?php
+			printf(
+				/* translators: %s: RSS feed link */
+				esc_html__( 'Get new posts by email, or follow along via %s.', 'michaelrill' ),
+				'<a href="' . esc_url( get_bloginfo( 'rss2_url' ) ) . '">RSS</a>'
+			);
+			?>
+		</p>
+		<?php echo $form; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- rendered and escaped by Jetpack. ?>
+	</aside>
+	<?php
+}
+
+/**
  * Output the post date in a consistent format.
  */
 function michaelrill_posted_on() {
@@ -217,52 +251,6 @@ function michaelrill_og_meta() {
 	}
 }
 add_action( 'wp_head', 'michaelrill_og_meta' );
-
-/**
- * Handle contact form submission.
- */
-function michaelrill_handle_contact_form() {
-	if ( ! isset( $_POST['michaelrill_contact_nonce'] ) || ! wp_verify_nonce( $_POST['michaelrill_contact_nonce'], 'michaelrill_contact' ) ) {
-		return;
-	}
-
-	// Honeypot: bots fill this hidden field, humans don't.
-	if ( ! empty( $_POST['company'] ) ) {
-		wp_die( 'Invalid submission.', 'Spam detected', array( 'response' => 403 ) );
-	}
-
-	// Time-based check: reject submissions faster than 3 seconds.
-	$loaded_at = intval( $_POST['form_loaded_at'] ?? 0 );
-	if ( time() - $loaded_at < 3 ) {
-		wp_die( 'Invalid submission.', 'Spam detected', array( 'response' => 403 ) );
-	}
-
-	$name    = sanitize_text_field( $_POST['contact_name'] ?? '' );
-	$email   = sanitize_email( $_POST['contact_email'] ?? '' );
-	$message = sanitize_textarea_field( $_POST['contact_message'] ?? '' );
-
-	if ( empty( $name ) || empty( $email ) || empty( $message ) ) {
-		set_transient( 'michaelrill_contact_error', 'Please fill in all fields.', 30 );
-		return;
-	}
-
-	if ( ! is_email( $email ) ) {
-		set_transient( 'michaelrill_contact_error', 'Please enter a valid email address.', 30 );
-		return;
-	}
-
-	$to      = get_option( 'admin_email' );
-	$subject = sprintf( 'Contact form: %s', $name );
-	$body    = sprintf( "Name: %s\nEmail: %s\n\n%s", $name, $email, $message );
-	$headers = array( 'Reply-To: ' . $name . ' <' . $email . '>' );
-
-	if ( wp_mail( $to, $subject, $body, $headers ) ) {
-		set_transient( 'michaelrill_contact_success', 'Thank you! Your message has been sent.', 30 );
-	} else {
-		set_transient( 'michaelrill_contact_error', 'Sorry, something went wrong. Please try again.', 30 );
-	}
-}
-add_action( 'template_redirect', 'michaelrill_handle_contact_form' );
 
 /**
  * Register Timeline Entry custom post type.

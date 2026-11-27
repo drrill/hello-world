@@ -356,12 +356,12 @@ function michaelrill_social_quote( WP_Post $post ) {
 }
 
 /**
- * Draw (or redraw) a post's card and attach it to the post. Skips work when nothing on the card changed.
+ * Everything that goes on a post's card, plus a hash of it. Null if the post doesn't get a card.
  */
-function michaelrill_social_generate( $post_id ) {
+function michaelrill_social_card_spec( $post_id ) {
 	$post = get_post( $post_id );
-	if ( ! $post || 'post' !== $post->post_type || in_array( $post->post_status, array( 'auto-draft', 'trash' ), true ) || ! michaelrill_social_supported() ) {
-		return;
+	if ( ! $post || 'post' !== $post->post_type || in_array( $post->post_status, array( 'auto-draft', 'trash' ), true ) ) {
+		return null;
 	}
 
 	$quote = michaelrill_social_quote( $post );
@@ -373,16 +373,49 @@ function michaelrill_social_generate( $post_id ) {
 	$logo_id   = (int) get_theme_mod( 'custom_logo' );
 	$logo_path = $logo_id ? (string) get_attached_file( $logo_id ) : '';
 	$byline    = michaelrill_social_plain( get_bloginfo( 'name' ) );
-	$hash      = md5( wp_json_encode( array( MICHAELRILL_SOCIAL_DESIGN_VERSION, $quote, $title, $byline, $logo_path ) ) );
 
+	return array(
+		'post'      => $post,
+		'quote'     => $quote,
+		'title'     => $title,
+		'byline'    => $byline,
+		'logo_path' => $logo_path,
+		'hash'      => md5( wp_json_encode( array( MICHAELRILL_SOCIAL_DESIGN_VERSION, $quote, $title, $byline, $logo_path ) ) ),
+	);
+}
+
+/**
+ * Whether a post's card exists and matches what would be drawn now.
+ */
+function michaelrill_social_is_current( $post_id, $hash ) {
 	$existing = (int) get_post_meta( $post_id, MICHAELRILL_SOCIAL_IMAGE_META, true );
-	if ( $existing && get_post( $existing ) && get_post_meta( $post_id, MICHAELRILL_SOCIAL_HASH_META, true ) === $hash ) {
-		return;
+	return $existing && get_post( $existing ) && get_post_meta( $post_id, MICHAELRILL_SOCIAL_HASH_META, true ) === $hash;
+}
+
+/**
+ * Draw (or redraw) a post's card and attach it to the post. Skips work when nothing on the card changed.
+ *
+ * @return bool Whether the post has an up-to-date card afterwards.
+ */
+function michaelrill_social_generate( $post_id ) {
+	$spec = michaelrill_social_card_spec( $post_id );
+	if ( ! $spec || ! michaelrill_social_supported() ) {
+		return false;
 	}
+	if ( michaelrill_social_is_current( $post_id, $spec['hash'] ) ) {
+		return true;
+	}
+	$post      = $spec['post'];
+	$quote     = $spec['quote'];
+	$title     = $spec['title'];
+	$byline    = $spec['byline'];
+	$logo_path = $spec['logo_path'];
+	$hash      = $spec['hash'];
+	$existing  = (int) get_post_meta( $post_id, MICHAELRILL_SOCIAL_IMAGE_META, true );
 
 	$uploads = wp_upload_dir();
 	if ( ! empty( $uploads['error'] ) ) {
-		return;
+		return false;
 	}
 	$dir = trailingslashit( $uploads['basedir'] ) . 'social-cards';
 	wp_mkdir_p( $dir );
@@ -400,7 +433,7 @@ function michaelrill_social_generate( $post_id ) {
 		)
 	);
 	if ( ! $rendered ) {
-		return;
+		return false;
 	}
 
 	$attachment_id = wp_insert_attachment(
@@ -415,7 +448,7 @@ function michaelrill_social_generate( $post_id ) {
 		$post_id
 	);
 	if ( ! $attachment_id || is_wp_error( $attachment_id ) ) {
-		return;
+		return false;
 	}
 	require_once ABSPATH . 'wp-admin/includes/image.php';
 	wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $file ) );
@@ -426,6 +459,7 @@ function michaelrill_social_generate( $post_id ) {
 	if ( $existing && $existing !== $attachment_id ) {
 		wp_delete_attachment( $existing, true );
 	}
+	return true;
 }
 
 add_action(
@@ -506,6 +540,178 @@ add_action(
 		} else {
 			update_post_meta( $post_id, MICHAELRILL_SOCIAL_QUOTE_META, $quote );
 		}
+	}
+);
+
+/*
+ * Tools → Social images: draw cards for posts that don't have an up-to-date one yet.
+ */
+
+const MICHAELRILL_SOCIAL_BATCH = 5;
+
+/**
+ * IDs of posts whose card is missing or out of date, newest first.
+ */
+function michaelrill_social_outdated_ids() {
+	$posts = get_posts(
+		array(
+			'post_type'      => 'post',
+			'post_status'    => array( 'publish', 'future', 'draft', 'pending', 'private' ),
+			'posts_per_page' => -1,
+			'orderby'        => 'date',
+			'order'          => 'DESC',
+			'no_found_rows'  => true,
+		)
+	);
+	$ids = array();
+	foreach ( $posts as $post ) {
+		$spec = michaelrill_social_card_spec( $post->ID );
+		if ( $spec && ! michaelrill_social_is_current( $post->ID, $spec['hash'] ) ) {
+			$ids[] = $post->ID;
+		}
+	}
+	return array(
+		'total'    => count( $posts ),
+		'outdated' => $ids,
+	);
+}
+
+add_action(
+	'admin_menu',
+	function () {
+		add_management_page( __( 'Social images', 'michaelrill' ), __( 'Social images', 'michaelrill' ), 'edit_others_posts', 'michaelrill-social-images', 'michaelrill_social_tools_page' );
+	}
+);
+
+/**
+ * The Tools page.
+ */
+function michaelrill_social_tools_page() {
+	$state    = michaelrill_social_outdated_ids();
+	$outdated = $state['outdated'];
+	$current  = $state['total'] - count( $outdated );
+	?>
+	<div class="wrap">
+		<h1><?php esc_html_e( 'Social images', 'michaelrill' ); ?></h1>
+		<p><?php esc_html_e( 'Every post gets a share image with its pull quote, drawn automatically when the post is saved. Use this page to draw images for posts that don’t have one yet, or whose image is out of date after a change to the logo, site name or design.', 'michaelrill' ); ?></p>
+
+		<?php if ( ! michaelrill_social_supported() ) : ?>
+			<div class="notice notice-error inline"><p><?php esc_html_e( 'This server’s PHP is missing GD with FreeType, so social images can’t be drawn. Ask your host to enable it.', 'michaelrill' ); ?></p></div>
+		<?php else : ?>
+			<p id="mr-social-status">
+				<?php
+				printf(
+					/* translators: 1: posts with an up-to-date image, 2: all posts */
+					esc_html__( '%1$s of %2$s posts have an up-to-date image.', 'michaelrill' ),
+					'<strong>' . esc_html( number_format_i18n( $current ) ) . '</strong>',
+					esc_html( number_format_i18n( $state['total'] ) )
+				);
+				?>
+			</p>
+			<p>
+				<button type="button" class="button button-primary" id="mr-social-generate" data-ids="<?php echo esc_attr( wp_json_encode( $outdated ) ); ?>" data-nonce="<?php echo esc_attr( wp_create_nonce( 'michaelrill_social_batch' ) ); ?>" data-current="<?php echo (int) $current; ?>" data-total="<?php echo (int) $state['total']; ?>" <?php disabled( empty( $outdated ) ); ?>>
+					<?php
+					echo empty( $outdated )
+						? esc_html__( 'All images are up to date', 'michaelrill' )
+						/* translators: %s: number of posts */
+						: esc_html( sprintf( _n( 'Generate %s image', 'Generate %s images', count( $outdated ), 'michaelrill' ), number_format_i18n( count( $outdated ) ) ) );
+					?>
+				</button>
+				<span class="spinner" id="mr-social-spinner" style="float:none;margin-top:0"></span>
+			</p>
+			<p id="mr-social-progress" aria-live="polite"></p>
+			<ul id="mr-social-failed" style="list-style:disc;margin-left:1.5em"></ul>
+
+			<script>
+			( function () {
+				const button = document.getElementById( 'mr-social-generate' );
+				const status = document.getElementById( 'mr-social-status' );
+				const progress = document.getElementById( 'mr-social-progress' );
+				const failedList = document.getElementById( 'mr-social-failed' );
+				const spinner = document.getElementById( 'mr-social-spinner' );
+				const batchSize = <?php echo (int) MICHAELRILL_SOCIAL_BATCH; ?>;
+
+				button.addEventListener( 'click', async function () {
+					const ids = JSON.parse( button.dataset.ids );
+					let done = 0;
+					let failed = 0;
+					button.disabled = true;
+					spinner.classList.add( 'is-active' );
+					window.onbeforeunload = () => true;
+
+					for ( let i = 0; i < ids.length; i += batchSize ) {
+						progress.textContent = 'Drawing images… ' + i + ' of ' + ids.length + '. Keep this page open.';
+						const body = new FormData();
+						body.append( 'action', 'michaelrill_social_batch' );
+						body.append( '_ajax_nonce', button.dataset.nonce );
+						ids.slice( i, i + batchSize ).forEach( id => body.append( 'ids[]', id ) );
+
+						let result = null;
+						try {
+							const response = await fetch( ajaxurl, { method: 'POST', body, credentials: 'same-origin' } );
+							result = await response.json();
+						} catch ( e ) {}
+
+						if ( ! result || ! result.success ) {
+							failed += Math.min( batchSize, ids.length - i );
+							continue;
+						}
+						done += result.data.done.length;
+						status.innerHTML = '<strong>' + ( Number( button.dataset.current ) + done ) + '</strong> of ' + button.dataset.total + ' posts have an up-to-date image.';
+						result.data.failed.forEach( post => {
+							failed++;
+							const item = document.createElement( 'li' );
+							let label = post.title;
+							if ( post.edit ) {
+								label = document.createElement( 'a' );
+								label.href = post.edit;
+								label.textContent = post.title;
+							}
+							item.append( 'Couldn’t draw: ', label );
+							failedList.append( item );
+						} );
+					}
+
+					window.onbeforeunload = null;
+					spinner.classList.remove( 'is-active' );
+					progress.textContent = 'Done. ' + done + ' image' + ( 1 === done ? '' : 's' ) + ' drawn' + ( failed ? ', ' + failed + ' failed.' : '.' );
+					button.textContent = failed ? 'Reload to retry' : 'All images are up to date';
+				} );
+			} )();
+			</script>
+		<?php endif; ?>
+	</div>
+	<?php
+}
+
+add_action(
+	'wp_ajax_michaelrill_social_batch',
+	function () {
+		check_ajax_referer( 'michaelrill_social_batch' );
+		if ( ! current_user_can( 'edit_others_posts' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+		wp_raise_memory_limit( 'image' );
+
+		$ids    = isset( $_POST['ids'] ) ? array_slice( array_map( 'absint', (array) wp_unslash( $_POST['ids'] ) ), 0, MICHAELRILL_SOCIAL_BATCH ) : array();
+		$done   = array();
+		$failed = array();
+		foreach ( $ids as $id ) {
+			if ( michaelrill_social_generate( $id ) ) {
+				$done[] = $id;
+			} else {
+				$failed[] = array(
+					'title' => get_the_title( $id ) ? html_entity_decode( get_the_title( $id ), ENT_QUOTES, 'UTF-8' ) : '#' . $id,
+					'edit'  => (string) get_edit_post_link( $id, 'raw' ),
+				);
+			}
+		}
+		wp_send_json_success(
+			array(
+				'done'   => $done,
+				'failed' => $failed,
+			)
+		);
 	}
 );
 

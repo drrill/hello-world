@@ -1,0 +1,32 @@
+name: Deploy to SFTP
+
+on:
+  push:
+    branches:
+      - claude/rebuild-wordpress-theme-Auvqr
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Upload only the theme. import/ holds the WordPress export and unpublished drafts,
+      # which must never land on the public web server.
+      - name: Prepare theme files
+        run: |
+          mkdir deploy
+          cp -R michaelrill deploy/
+          rm -rf deploy/michaelrill/import
+
+      - name: Deploy via SFTP
+        uses: wlixcc/SFTP-Deploy-Action@v1.2.4
+        with:
+          username: ${{ secrets.SFTP_USERNAME }}
+          server: ${{ secrets.SFTP_HOST }}
+          port: ${{ secrets.SFTP_PORT }}
+          ssh_private_key: ${{ secrets.SFTP_PRIVATE_KEY }}
+          local_path: './deploy/*'
+          remote_path: ${{ secrets.REMOTE_PATH }}
+          delete: 'false'  # Don't delete remote files not in repo

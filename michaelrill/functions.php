@@ -59,6 +59,8 @@ function michaelrill_content_width() {
 }
 add_action( 'after_setup_theme', 'michaelrill_content_width', 0 );
 
+require get_template_directory() . '/inc/social-image.php';
+
 /**
  * Enqueue styles and scripts.
  */
@@ -220,8 +222,28 @@ add_action( 'wp_head', 'michaelrill_favicon' );
  * Output Open Graph and Twitter meta tags.
  */
 function michaelrill_og_meta() {
+	$image = '';
+	$card  = false;
+	if ( is_singular( 'post' ) ) {
+		$image = michaelrill_social_image_url( get_queried_object_id() );
+		$card  = (bool) $image;
+	}
+	if ( ! $image && is_singular() && has_post_thumbnail() ) {
+		$image = get_the_post_thumbnail_url( null, 'large' );
+	}
+
 	echo '<meta property="og:site_name" content="' . esc_attr( get_bloginfo( 'name' ) ) . '">' . "\n";
-	echo '<meta name="twitter:card" content="summary">' . "\n";
+	echo '<meta name="twitter:card" content="' . ( $image ? 'summary_large_image' : 'summary' ) . '">' . "\n";
+
+	if ( $image ) {
+		echo '<meta property="og:image" content="' . esc_url( $image ) . '">' . "\n";
+		echo '<meta name="twitter:image" content="' . esc_url( $image ) . '">' . "\n";
+	}
+	if ( $card ) {
+		echo '<meta property="og:image:width" content="' . esc_attr( MICHAELRILL_SOCIAL_W ) . '">' . "\n";
+		echo '<meta property="og:image:height" content="' . esc_attr( MICHAELRILL_SOCIAL_H ) . '">' . "\n";
+		echo '<meta property="og:image:alt" content="' . esc_attr( str_replace( '**', '', michaelrill_social_quote( get_queried_object() ) ) ) . '">' . "\n";
+	}
 
 	if ( is_singular() ) {
 		echo '<meta property="og:type" content="article">' . "\n";
@@ -232,12 +254,6 @@ function michaelrill_og_meta() {
 		if ( $excerpt ) {
 			echo '<meta property="og:description" content="' . esc_attr( wp_trim_words( $excerpt, 30 ) ) . '">' . "\n";
 			echo '<meta name="twitter:description" content="' . esc_attr( wp_trim_words( $excerpt, 30 ) ) . '">' . "\n";
-		}
-
-		if ( has_post_thumbnail() ) {
-			$thumb_url = get_the_post_thumbnail_url( null, 'large' );
-			echo '<meta property="og:image" content="' . esc_url( $thumb_url ) . '">' . "\n";
-			echo '<meta name="twitter:image" content="' . esc_url( $thumb_url ) . '">' . "\n";
 		}
 	} else {
 		echo '<meta property="og:type" content="website">' . "\n";

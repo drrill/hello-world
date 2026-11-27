@@ -27,6 +27,8 @@ jobs:
           server: ${{ secrets.SFTP_HOST }}
           port: ${{ secrets.SFTP_PORT }}
           ssh_private_key: ${{ secrets.SFTP_PRIVATE_KEY }}
+          # If set, the password is used instead of the key.
+          password: ${{ secrets.SFTP_PASSWORD }}
           local_path: './deploy/*'
           remote_path: ${{ secrets.REMOTE_PATH }}
-          delete: 'false'  # Don't delete remote files not in repo
+          delete_remote_files: false  # Don't delete remote files not in repo

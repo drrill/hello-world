@@ -61,6 +61,9 @@ add_action( 'after_setup_theme', 'michaelrill_content_width', 0 );
 
 require get_template_directory() . '/inc/social-image.php';
 
+// The homepage is the blog feed (index.php). Deploys don't delete files, so ignore a front-page.php left on the server.
+add_filter( 'frontpage_template_hierarchy', '__return_empty_array' );
+
 /**
  * Enqueue styles and scripts.
  */

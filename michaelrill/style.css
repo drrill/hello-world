@@ -3,7 +3,7 @@ Theme Name: Michael Rill
 Theme URI: https://michaelrill.xyz
 Author: Michael Rill
 Description: A minimal classic WordPress theme for michaelrill.xyz. Manrope typography, two-column post layout.
-Version: 2.5.0
+Version: 2.6.0
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 8.0
@@ -1265,6 +1265,289 @@ blockquote cite,
 .no-results .search-form {
   justify-content: center;
   margin-top: var(--spacing-40);
+}
+
+/* ==========================================================================
+   Bento Grid (Front Page)
+   Irregular 5×5 mosaic. Tiles are <a> elements, so every link tile sets
+   :visited explicitly and transitions only named properties (Chromium
+   breaks :hover on visited links with transition: all).
+   ========================================================================== */
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(180px, auto));
+  grid-template-areas:
+    "hero    hero    hero    quote   quote"
+    "hero    hero    hero    about   about"
+    "okr     okr     brevity writing less"
+    "library golden  brevity blog    blog"
+    "ident   ident   ident   blog    blog";
+  gap: 16px;
+  max-width: var(--width-wide);
+  margin: 0 auto;
+}
+
+.bento-tile,
+a.bento-tile,
+a.bento-tile:visited {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: var(--spacing-40);
+  border: 0;
+  border-radius: 12px;
+  background: var(--color-input-bg);
+  color: var(--color-heading);
+  text-decoration: none;
+  box-shadow: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.bento-tile--hero    { grid-area: hero; }
+.bento-tile--quote   { grid-area: quote; }
+.bento-tile--about   { grid-area: about; }
+.bento-tile--okr     { grid-area: okr; }
+.bento-tile--brevity { grid-area: brevity; }
+.bento-tile--writing { grid-area: writing; }
+.bento-tile--less    { grid-area: less; }
+.bento-tile--library { grid-area: library; }
+.bento-tile--golden  { grid-area: golden; }
+.bento-tile--blog    { grid-area: blog; }
+.bento-tile--ident   { grid-area: ident; }
+
+/* Hero: the one loud tile */
+.bento-tile--hero {
+  justify-content: center;
+  align-items: center;
+  background: var(--color-accent-hover);
+}
+
+.bento-tile__word {
+  font-size: clamp(3rem, 6vw, 5rem);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: #fff;
+  text-transform: uppercase;
+}
+
+/* Pull quote */
+.bento-tile--quote {
+  position: relative;
+  justify-content: center;
+  font-size: var(--font-size-large);
+  font-style: italic;
+  font-weight: 300;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.bento-tile--quote::before {
+  content: "\201C";
+  position: absolute;
+  top: 0.25rem;
+  left: 1rem;
+  font-family: Georgia, serif;
+  font-size: 4rem;
+  font-style: normal;
+  line-height: 1;
+  color: var(--color-accent);
+  opacity: 0.25;
+}
+
+.bento-tile--quote p {
+  margin: 0;
+}
+
+/* About + Archive: dark navigation bar with two links */
+.bento-tile--about {
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--color-heading);
+}
+
+a.bento-about__link,
+a.bento-about__link:visited {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: var(--spacing-40);
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+a.bento-about__link + a.bento-about__link {
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+a.bento-about__link:hover {
+  background: var(--color-accent-hover);
+  color: #fff;
+}
+
+/* Labels, titles, arrows */
+.bento-tile__label {
+  font-size: var(--font-size-xlarge);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.bento-tile__subtitle {
+  font-size: var(--font-size-small);
+  color: var(--color-muted);
+  transition: color 0.2s ease;
+}
+
+.bento-tile__arrow {
+  display: inline-block;
+  font-size: var(--font-size-large);
+  transition: transform 0.2s ease;
+}
+
+a.bento-tile:hover .bento-tile__arrow,
+a.bento-about__link:hover .bento-tile__arrow {
+  transform: translateX(4px);
+}
+
+.bento-tile__read {
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: var(--color-accent);
+  transition: color 0.2s ease;
+}
+
+.bento-tile__title {
+  font-size: var(--font-size-large);
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--color-heading);
+  transition: color 0.2s ease;
+}
+
+/* All Posts: the destination tile */
+.bento-tile--blog .bento-tile__arrow {
+  margin-top: 0.5rem;
+  font-size: var(--font-size-xlarge);
+}
+
+/* Every link tile fills pink on hover */
+a.bento-tile:hover {
+  background: var(--color-accent-hover);
+  color: #fff;
+}
+
+a.bento-tile:hover .bento-tile__read,
+a.bento-tile:hover .bento-tile__title,
+a.bento-tile:hover .bento-tile__subtitle {
+  color: #fff;
+}
+
+/* Identity line: part of the mosaic, but quiet */
+.bento-tile--ident {
+  justify-content: flex-end;
+  padding-left: 0;
+  background: transparent;
+  font-size: var(--font-size-small);
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+/* Dark mode */
+[data-theme="dark"] .bento-tile--hero {
+  background: var(--color-accent);
+}
+
+[data-theme="dark"] .bento-tile--about {
+  background: #0d0d1a;
+}
+
+/* Tablet: two columns */
+@media (max-width: 900px) {
+  .bento-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: minmax(160px, auto);
+    grid-template-areas:
+      "hero    hero"
+      "quote   quote"
+      "about   about"
+      "okr     okr"
+      "brevity writing"
+      "less    library"
+      "golden  blog"
+      "ident   blog";
+  }
+
+  .bento-tile--ident {
+    padding-left: var(--spacing-40);
+  }
+}
+
+/* Phone: one column */
+@media (max-width: 782px) {
+  .bento-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    grid-template-areas:
+      "hero"
+      "quote"
+      "about"
+      "okr"
+      "brevity"
+      "writing"
+      "less"
+      "library"
+      "golden"
+      "blog"
+      "ident";
+    gap: 12px;
+  }
+
+  .bento-tile,
+  a.bento-tile {
+    min-height: 120px;
+    padding: var(--spacing-30);
+  }
+
+  .bento-tile--hero {
+    min-height: 220px;
+  }
+
+  .bento-tile--quote {
+    padding-top: 3rem;
+  }
+
+  .bento-tile--blog {
+    min-height: 180px;
+  }
+
+  .bento-tile--about {
+    min-height: 0;
+    padding: 0;
+  }
+
+  a.bento-about__link {
+    padding: var(--spacing-30);
+  }
+
+  .bento-tile--ident {
+    min-height: 0;
+    padding: var(--spacing-20) 0;
+  }
 }
 
 /* ==========================================================================

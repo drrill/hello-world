@@ -10,7 +10,7 @@
 
 <article id="post-<?php the_ID(); ?>" <?php post_class( 'single-post-entry' ); ?>>
 
-	<?php if ( has_post_thumbnail() ) : ?>
+	<?php if ( has_post_thumbnail() && ! michaelrill_social_is_featured_card( get_the_ID() ) ) : ?>
 		<div class="single-featured-image">
 			<?php the_post_thumbnail( 'large' ); ?>
 		</div>

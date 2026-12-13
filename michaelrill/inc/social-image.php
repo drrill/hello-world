@@ -406,15 +406,14 @@ function michaelrill_social_generate( $post_id ) {
 		return false;
 	}
 	if ( michaelrill_social_is_current( $post_id, $spec['hash'] ) ) {
+		michaelrill_social_use_as_featured( $post_id );
 		return true;
 	}
 	$post      = $spec['post'];
 	$quote     = $spec['quote'];
-	$title     = $spec['title'];
-	$byline    = $spec['byline'];
-	$logo_path = $spec['logo_path'];
 	$hash      = $spec['hash'];
 	$existing  = (int) get_post_meta( $post_id, MICHAELRILL_SOCIAL_IMAGE_META, true );
+	$existing  = ( $existing && get_post( $existing ) ) ? $existing : 0;
 
 	$uploads = wp_upload_dir();
 	if ( ! empty( $uploads['error'] ) ) {
@@ -428,9 +427,9 @@ function michaelrill_social_generate( $post_id ) {
 	$rendered = michaelrill_social_render(
 		array(
 			'quote'       => $quote,
-			'title'       => $title,
-			'byline'      => $byline,
-			'logo_path'   => $logo_path,
+			'title'       => $spec['title'],
+			'byline'      => $spec['byline'],
+			'logo_path'   => $spec['logo_path'],
 			'fonts_dir'   => get_template_directory() . '/assets/fonts',
 			'output_path' => $file,
 		)
@@ -438,31 +437,61 @@ function michaelrill_social_generate( $post_id ) {
 	if ( ! $rendered ) {
 		return false;
 	}
-
-	$attachment_id = wp_insert_attachment(
-		array(
-			'post_mime_type' => 'image/png',
-			/* translators: %s: post title */
-			'post_title'     => sprintf( __( 'Social image: %s', 'michaelrill' ), $post->post_title ),
-			'post_content'   => '',
-			'post_status'    => 'inherit',
-		),
-		$file,
-		$post_id
-	);
-	if ( ! $attachment_id || is_wp_error( $attachment_id ) ) {
-		return false;
-	}
 	require_once ABSPATH . 'wp-admin/includes/image.php';
-	wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $file ) );
+
+	if ( $existing ) {
+		// Swap the file under the same attachment, so its ID (possibly the featured image
+		// the editor holds on to) stays valid.
+		$old_file = get_attached_file( $existing );
+		$old_meta = wp_get_attachment_metadata( $existing );
+		update_attached_file( $existing, $file );
+		wp_update_attachment_metadata( $existing, wp_generate_attachment_metadata( $existing, $file ) );
+		if ( $old_file && $old_file !== $file ) {
+			wp_delete_attachment_files( $existing, is_array( $old_meta ) ? $old_meta : array(), array(), $old_file );
+		}
+		$attachment_id = $existing;
+	} else {
+		$attachment_id = wp_insert_attachment(
+			array(
+				'post_mime_type' => 'image/png',
+				/* translators: %s: post title */
+				'post_title'     => sprintf( __( 'Social image: %s', 'michaelrill' ), $post->post_title ),
+				'post_content'   => '',
+				'post_status'    => 'inherit',
+			),
+			$file,
+			$post_id
+		);
+		if ( ! $attachment_id || is_wp_error( $attachment_id ) ) {
+			return false;
+		}
+		wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $file ) );
+	}
 	update_post_meta( $attachment_id, '_wp_attachment_image_alt', str_replace( '**', '', $quote ) );
 
 	update_post_meta( $post_id, MICHAELRILL_SOCIAL_IMAGE_META, $attachment_id );
 	update_post_meta( $post_id, MICHAELRILL_SOCIAL_HASH_META, $hash );
-	if ( $existing && $existing !== $attachment_id ) {
-		wp_delete_attachment( $existing, true );
-	}
+	michaelrill_social_use_as_featured( $post_id );
 	return true;
+}
+
+/**
+ * Make the card the post's featured image unless the post has its own. Sharing tools such as
+ * Jetpack Social send the featured image with the post (Bluesky shows it as the link preview).
+ */
+function michaelrill_social_use_as_featured( $post_id ) {
+	$card = (int) get_post_meta( $post_id, MICHAELRILL_SOCIAL_IMAGE_META, true );
+	if ( $card && ! has_post_thumbnail( $post_id ) ) {
+		set_post_thumbnail( $post_id, $card );
+	}
+}
+
+/**
+ * Whether the post's featured image is its social card (which the theme doesn't show on the page).
+ */
+function michaelrill_social_is_featured_card( $post_id ) {
+	$card = (int) get_post_meta( $post_id, MICHAELRILL_SOCIAL_IMAGE_META, true );
+	return $card && (int) get_post_thumbnail_id( $post_id ) === $card;
 }
 
 add_action(

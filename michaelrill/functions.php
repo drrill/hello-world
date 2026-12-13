@@ -44,6 +44,10 @@ function michaelrill_setup() {
 	// Add RSS feed links to <head>.
 	add_theme_support( 'automatic-feed-links' );
 
+	// Style the block editor like the front end.
+	add_theme_support( 'editor-styles' );
+	add_editor_style( 'editor-style.css' );
+
 	// Register navigation menu.
 	register_nav_menus( array(
 		'primary' => __( 'Primary Menu', 'michaelrill' ),

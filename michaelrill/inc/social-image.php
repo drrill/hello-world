@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Bump to regenerate every card on its next save after a design change.
-const MICHAELRILL_SOCIAL_DESIGN_VERSION = 1;
+const MICHAELRILL_SOCIAL_DESIGN_VERSION = 2;
 
 const MICHAELRILL_SOCIAL_W = 1200;
 const MICHAELRILL_SOCIAL_H = 630;
@@ -71,11 +71,14 @@ function michaelrill_social_parse_quote( $markup ) {
 }
 
 /**
- * Advance width of a string at a size.
+ * Advance width of a string at a size: how far the pen moves, side bearings included.
+ * GD's bounding box only covers the inked pixels, so measure the string followed by
+ * a reference glyph and subtract the reference glyph alone.
  */
 function michaelrill_social_width( $size, $font, $text ) {
-	$box = imagettfbbox( $size, 0, $font, $text );
-	return $box[2] - $box[0];
+	$with_text = imagettfbbox( $size, 0, $font, $text . 'H' );
+	$reference = imagettfbbox( $size, 0, $font, 'H' );
+	return $with_text[2] - $reference[2];
 }
 
 /**

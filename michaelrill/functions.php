@@ -151,15 +151,7 @@ function michaelrill_subscribe_form() {
 	}
 	?>
 	<aside class="post-subscribe" aria-label="<?php esc_attr_e( 'Subscribe by email', 'michaelrill' ); ?>">
-		<p class="post-subscribe__intro">
-			<?php
-			printf(
-				/* translators: %s: RSS feed link */
-				esc_html__( 'Get new posts by email, or follow along via %s.', 'michaelrill' ),
-				'<a href="' . esc_url( get_bloginfo( 'rss2_url' ) ) . '">RSS</a>'
-			);
-			?>
-		</p>
+		<p class="post-subscribe__intro"><?php esc_html_e( 'Get new posts by email.', 'michaelrill' ); ?></p>
 		<?php echo $form; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- rendered and escaped by Jetpack. ?>
 	</aside>
 	<?php

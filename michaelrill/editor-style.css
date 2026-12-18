@@ -1,0 +1,207 @@
+/*
+ * Block editor styles: the writing styles from style.css, so posts look the
+ * same while editing. WordPress scopes every rule to the editor canvas
+ * (body → .editor-styles-wrapper), so nothing here affects the front end.
+ *
+ * Values are copied from style.css. Rules that style.css scopes to
+ * .entry-content (post content) are unscoped here, because the editor canvas
+ * is post content but has no .entry-content wrapper. Keep both files in sync.
+ */
+
+/* Fonts (same files as michaelrill_fonts() in functions.php) */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: fallback;
+  src: url('assets/fonts/Manrope-VariableFont_wght.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Fira Code';
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: fallback;
+  src: url('assets/fonts/FiraCode-VariableFont_wght.woff2') format('woff2');
+}
+
+/* Custom properties used below (light mode) */
+:root {
+  --color-bg: #eeeff0;
+  --color-text: #3B3B3B;
+  --color-heading: #191919;
+  --color-border-subtle: #3B3B3B33;
+  --color-accent: #e91e63;
+  --color-accent-hover: #E94795;
+
+  --font-primary: 'Manrope', sans-serif;
+  --font-mono: 'Fira Code', monospace;
+
+  --font-size-small: 0.875rem;
+  --font-size-medium: 1rem;
+  --font-size-large: 1.15rem;
+  --font-size-xlarge: clamp(1.55rem, 1.55rem + ((1vw - 0.2rem) * 0.25), 1.75rem);
+
+  --spacing-30: 20px;
+  --spacing-40: 30px;
+}
+
+/* Base */
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-primary);
+  font-size: var(--font-size-large);
+  font-weight: 300;
+  font-style: normal;
+  line-height: 1.4;
+  letter-spacing: -0.1px;
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6 {
+  color: var(--color-heading);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.1px;
+  line-height: 1.13;
+  margin-top: 0;
+}
+
+h1, h2 {
+  font-size: var(--font-size-xlarge);
+}
+
+h3 {
+  font-size: var(--font-size-large);
+}
+
+h4 {
+  font-size: var(--font-size-medium);
+}
+
+h5 {
+  font-size: var(--font-size-small);
+  letter-spacing: 0.5px;
+}
+
+h6 {
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+}
+
+* + h1,
+* + h2 {
+  margin-top: 2rem;
+}
+
+/* Paragraphs (line-height from .entry-content p) */
+p {
+  font-size: var(--font-size-large);
+  line-height: 1.8;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+p + p {
+  margin-top: 1.5rem;
+}
+
+/* Bold (from .entry-content strong) */
+strong,
+b {
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+/* Code */
+pre {
+  overflow-x: auto;
+  font-family: var(--font-mono);
+}
+
+code, kbd, samp {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+/* Lists */
+ul, ol {
+  padding-left: 1.5em;
+}
+
+li {
+  margin-top: 0.5rem;
+}
+
+/* Links (from .entry-content a): pink underline, pink fill on hover */
+a,
+a:visited {
+  border-bottom: 2px solid var(--color-accent-hover);
+  box-shadow: inset 0 -4px 0 var(--color-accent-hover);
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s cubic-bezier(0.33, 0.66, 0.66, 1), background 0.2s cubic-bezier(0.33, 0.66, 0.66, 1);
+}
+
+a:hover {
+  color: var(--color-bg);
+  background: var(--color-accent-hover);
+}
+
+/* Blockquotes: base rule */
+blockquote,
+.wp-block-quote {
+  border-left: 2px solid currentColor;
+  border-width: 0 0 0 2px;
+  color: var(--color-heading);
+  font-size: var(--font-size-large);
+  font-style: normal;
+  font-weight: 300;
+  margin-left: 0;
+  margin-right: 0;
+  padding: var(--spacing-30) var(--spacing-40);
+}
+
+blockquote p,
+.wp-block-quote p {
+  margin-top: 0;
+}
+
+blockquote p + p,
+.wp-block-quote p + p {
+  margin-top: var(--spacing-30);
+}
+
+blockquote cite,
+.wp-block-quote cite {
+  display: block;
+  font-size: var(--font-size-small);
+  font-style: normal;
+  font-weight: 300;
+}
+
+/* Blockquotes in posts (from .entry-content blockquote): pink border + decorative quote */
+blockquote,
+.wp-block-quote {
+  position: relative;
+  padding-left: 2.5rem;
+  font-size: 1.05rem;
+  border-left: 3px solid var(--color-accent);
+  color: #4a4a4a;
+}
+
+blockquote::before,
+.wp-block-quote::before {
+  content: "\201C";
+  position: absolute;
+  left: 0;
+  top: -0.2rem;
+  font-size: 3rem;
+  color: var(--color-accent);
+  line-height: 1;
+  font-family: Georgia, serif;
+  opacity: 0.3;
+}
